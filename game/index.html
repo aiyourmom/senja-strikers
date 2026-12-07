@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Senja Strikers - Sunset Soccer</title>
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #071426;
+    min-height: 100%;
+  }
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: Arial, sans-serif;
+  }
+  #wrap {
+    text-align: center;
+    padding: 12px;
+  }
+  canvas {
+    display: block;
+    max-width: min(1280px, 96vw);
+    height: auto;
+    background: #27924c;
+    border-radius: 6px;
+    box-shadow: 0 8px 40px rgba(0, 0, 0, 0.55);
+  }
+  p {
+    color: #9db4d6;
+    font-size: 14px;
+    margin: 10px 0 0;
+  }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game" width="1280" height="720"></canvas>
+  <p>Senja Strikers - WASD move &middot; SPACE / click pass &middot; hold K / mouse to shoot &middot; SHIFT sprint</p>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
