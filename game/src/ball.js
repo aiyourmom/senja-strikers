@@ -16,6 +16,7 @@ export function createBall() {
     owner: null, // the player dribbling it, or null while it travels free
     passTarget: null,
     shotBy: null, // 'home' or 'away' while a shot is in flight
+    stealShield: 0, // seconds after a tackle during which nobody can steal
     trail: [],
   };
 }
@@ -30,6 +31,7 @@ export function resetBall(ball) {
   ball.owner = null;
   ball.passTarget = null;
   ball.shotBy = null;
+  ball.stealShield = 0;
   ball.trail = [];
 }
 
@@ -48,6 +50,7 @@ export function kickBall(ball, dx, dy, speed, height, shotBy) {
 }
 
 export function updateBall(ball, dt) {
+  if (ball.stealShield > 0) ball.stealShield = Math.max(0, ball.stealShield - dt);
   if (ball.owner) {
     // Dribbled: the ball rides just ahead of its owner.
     const o = ball.owner;
@@ -58,6 +61,15 @@ export function updateBall(ball, dt) {
     ball.vy = 0;
     ball.vz = 0;
     ball.trail.length = 0;
+    // Keep the dribbled ball inside the pitch, except through an open
+    // goal mouth, where crossing the line is a goal (the match checks
+    // that): the carrier must not push the ball over a touchline.
+    const mouth = goalMouth();
+    const inMouth = ball.y > mouth.top && ball.y < mouth.bottom;
+    if (!inMouth) {
+      ball.x = Math.max(PITCH.x, Math.min(PITCH.x + PITCH.w, ball.x));
+    }
+    ball.y = Math.max(PITCH.y, Math.min(PITCH.y + PITCH.h, ball.y));
     return;
   }
 
@@ -129,6 +141,14 @@ export function updateBall(ball, dt) {
       ball.vx = 0;
       ball.vy = 0;
     }
+  }
+
+  // A pass that dies without reaching its target is loose for anyone:
+  // otherwise a missed pass strands the ball with nobody allowed to
+  // claim it, because claimLooseBall refuses a ball with a target.
+  if (ball.passTarget && ballSpeed(ball) < 120 && ball.z === 0) {
+    const t = ball.passTarget;
+    if (Math.hypot(t.x - ball.x, t.y - ball.y) > 60) ball.passTarget = null;
   }
 
   // A shot that slows down without scoring is loose for anyone to win.

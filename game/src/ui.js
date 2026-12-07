@@ -50,10 +50,13 @@ export function drawHUD(ctx, match) {
   ctx.fillStyle = '#ffd23e';
   ctx.fillText(line.clock, CANVAS_W / 2 + 130, HUD_H / 2 + 1);
 
-  // Stamina bar, bottom-left, with a label.
+  // Stamina bar, bottom-left inside the pitch, level with the help pill:
+  // the old spot sat on the pitch border and the crowd strip below it,
+  // and the label touched the crowd dots on the left. Inside the pitch
+  // (x > 80) it clears both the strip and the border lines.
   const bw = 190;
-  const bx = 18;
-  const by = CANVAS_H - 34;
+  const bx = 96;
+  const by = CANVAS_H - 58;
   ctx.textAlign = 'left';
   ctx.font = 'bold 13px Arial, sans-serif';
   ctx.fillStyle = 'rgba(255,255,255,0.9)';
@@ -151,10 +154,17 @@ export function drawGoalBanner(ctx, match) {
   ctx.restore();
 
   const scorer = match.goalScorer === 'home' ? 'SENJA FC' : 'EMBER ROVERS';
-  ctx.textAlign = 'center';
+  // Scorer line, low enough to clear the centre-circle players, on a
+  // dark pill so it stays readable over whoever stands behind it.
+  const sub = `${scorer} score!  ${match.scoreHome} - ${match.scoreAway}`;
   ctx.font = 'bold 32px Arial, sans-serif';
+  const sw = ctx.measureText(sub).width;
+  ctx.fillStyle = 'rgba(0,0,0,0.55)';
+  roundRect(ctx, CANVAS_W / 2 - sw / 2 - 18, 424, sw + 36, 48, 10);
+  ctx.fill();
+  ctx.textAlign = 'center';
   ctx.fillStyle = '#ffffff';
-  ctx.fillText(`${scorer} score!  ${match.scoreHome} - ${match.scoreAway}`, CANVAS_W / 2, 400);
+  ctx.fillText(sub, CANVAS_W / 2, 449);
 }
 
 export function drawFullTimeScreen(ctx, match) {

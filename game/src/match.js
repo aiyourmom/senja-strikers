@@ -96,7 +96,7 @@ function aimDirection(match, input) {
   const carrier = match.ball.owner;
   const from = carrier || match.active;
   if (!from) return { x: 1, y: 0 };
-  const mouseFresh = performance.now() - input.mouseMovedAt < 4000;
+  const mouseFresh = input.mouseMovedAt > 0 && performance.now() - input.mouseMovedAt < 4000;
   if (mouseFresh) {
     const dx = input.mouse.x - from.x;
     const dy = input.mouse.y - from.y;
@@ -132,15 +132,19 @@ function doPass(match, input) {
     }
   }
   if (!best) return false;
-  // Lead the receiver slightly, so the pass arrives where they run to.
-  const lead = 0.35;
+  // Lead the receiver a touch, so the pass arrives where they run to.
+  // The lead is short: the receiver turns to meet the ball once the
+  // pass is away, so a long lead overshoots and the ball flies past them.
+  const lead = 0.12;
   const tx = best.x + best.vx * lead;
   const ty = best.y + best.vy * lead;
   const dx = tx - match.ball.x;
   const dy = ty - match.ball.y;
   const d = Math.hypot(dx, dy) || 1;
-  match.ball.passTarget = best;
+  // kickBall clears passTarget, so the target must be set AFTER the kick:
+  // otherwise the trap in updateBall never sees it and the pass is loose.
   kickBall(match.ball, dx / d, dy / d, SPEED.pass, 0, null);
+  match.ball.passTarget = best;
   return true;
 }
 
@@ -149,11 +153,17 @@ function doPass(match, input) {
 function doShoot(match, input, power) {
   const carrier = match.ball.owner;
   if (!carrier || !carrier.home) return false;
-  const goalX = PITCH.x + PITCH.w - 6;
   const mouth = goalMouth();
-  let tx = goalX;
+  // Aim past the goal line, into the net. The carrier can dribble right
+  // up to the line with the ball 22 px ahead of them, so aiming at the
+  // line itself would put the target BEHIND the ball and the shot would
+  // fly backwards into our own goal. The target is always ahead of the
+  // ball, whatever the mouse says.
+  let tx = PITCH.x + PITCH.w + 30;
   let ty = mouth.cy;
-  const mouseFresh = performance.now() - input.mouseMovedAt < 4000;
+  // mouseMovedAt starts at 0 (never moved): a phantom aim from the
+  // canvas centre would send passes and shots the wrong way.
+  const mouseFresh = input.mouseMovedAt > 0 && performance.now() - input.mouseMovedAt < 4000;
   if (mouseFresh) {
     // If the mouse points at the attacking third, aim at the mouse.
     if (input.mouse.x > PITCH.x + PITCH.w * 0.62) {
@@ -161,6 +171,7 @@ function doShoot(match, input, power) {
       ty = Math.max(mouth.top + 12, Math.min(mouth.bottom - 12, input.mouse.y));
     }
   }
+  tx = Math.max(tx, match.ball.x + 40);
   const dx = tx - match.ball.x;
   const dy = ty - match.ball.y;
   const d = Math.hypot(dx, dy) || 1;
@@ -273,10 +284,12 @@ export function updateMatch(match, input, sound, dt) {
   updateBall(match.ball, dt);
   claimLooseBall(match.teams, match.ball, dt);
 
-  // A loose ball rolling into a goal mouth still counts.
+  // A ball crossing a goal line inside the mouth counts, whoever holds
+  // it: a carrier can dribble the ball over the line, so the check must
+  // not require the ball to be loose.
   const ball = match.ball;
   const mouth = goalMouth();
-  if (!ball.owner && ball.z < CROSSBAR_Z) {
+  if (ball.z < CROSSBAR_Z) {
     if (ball.x <= PITCH.x - 2 && ball.y > mouth.top && ball.y < mouth.bottom) {
       sound.whistle(1);
       sound.cheer();
